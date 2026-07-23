@@ -15,18 +15,15 @@ export async function POST(request: Request) {
     await requireAdmin(request);
     const body = await readJson(request);
     const name = String(body.name || "").trim();
-    const inventoryCode = String(body.inventoryCode || "").trim();
     const description = String(body.description || "").trim();
     const locationId = optionalLocation(body.locationId);
-    if (name.length < 2 || inventoryCode.length < 2) {
-      return json({ error: "Введите название и инвентарный номер" }, 400);
-    }
+    if (!name) return json({ error: "Введите название предмета" }, 400);
 
     const result = await query(
-      `INSERT INTO items (name, inventory_code, description, location_id)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO items (name, description, location_id)
+       VALUES ($1, $2, $3)
        RETURNING id`,
-      [name, inventoryCode, description, locationId],
+      [name, description, locationId],
     );
     return json({ id: result.rows[0].id }, 201);
   } catch (error) {
@@ -46,20 +43,19 @@ export async function PATCH(request: Request) {
     const locationId = optionalLocation(body.locationId);
     if (!Number.isInteger(id)) return json({ error: "Некорректный предмет" }, 400);
 
-    if (user.role === "employee") {
-      if (Object.keys(body).some((key) => !["id", "locationId"].includes(key))) {
-        return json({ error: "Сотрудник может менять только расположение" }, 403);
-      }
+    const moveOnly = Object.keys(body).every((key) => ["id", "locationId"].includes(key));
+    if (moveOnly) {
       await moveItem(id, locationId, user.id);
       return json({ ok: true });
     }
 
-    const name = String(body.name || "").trim();
-    const inventoryCode = String(body.inventoryCode || "").trim();
-    const description = String(body.description || "").trim();
-    if (name.length < 2 || inventoryCode.length < 2) {
-      return json({ error: "Введите название и инвентарный номер" }, 400);
+    if (user.role === "employee") {
+      return json({ error: "Сотрудник может менять только расположение" }, 403);
     }
+
+    const name = String(body.name || "").trim();
+    const description = String(body.description || "").trim();
+    if (!name) return json({ error: "Введите название предмета" }, 400);
 
     await transaction(async (client) => {
       const current = await client.query<{ location_id: number | null }>(
@@ -69,10 +65,10 @@ export async function PATCH(request: Request) {
       if (!current.rows[0]) throw new Error("ITEM_NOT_FOUND");
       await client.query(
         `UPDATE items
-         SET name = $1, inventory_code = $2, description = $3,
-             location_id = $4, updated_at = NOW()
-         WHERE id = $5`,
-        [name, inventoryCode, description, locationId, id],
+         SET name = $1, description = $2,
+             location_id = $3, updated_at = NOW()
+         WHERE id = $4`,
+        [name, description, locationId, id],
       );
       if (current.rows[0].location_id !== locationId) {
         await client.query(

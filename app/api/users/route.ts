@@ -11,11 +11,9 @@ export async function POST(request: Request) {
     const username = String(body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
 
-    if (fullName.length < 3) return json({ error: "Укажите имя и фамилию" }, 400);
-    if (username.length < 4 || !/^[a-z0-9._-]+$/.test(username)) {
-      return json({ error: "Логин: минимум 4 символа, только латиница, цифры и ._-" }, 400);
-    }
-    if (password.length < 8) return json({ error: "Пароль должен содержать минимум 8 символов" }, 400);
+    if (!fullName) return json({ error: "Укажите имя и фамилию" }, 400);
+    if (!username) return json({ error: "Укажите логин" }, 400);
+    if (!password) return json({ error: "Укажите пароль" }, 400);
 
     const result = await query<{
       id: number;

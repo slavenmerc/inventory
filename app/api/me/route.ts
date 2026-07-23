@@ -15,15 +15,6 @@ export async function PATCH(request: Request) {
       return json({ error: "Текущий пароль указан неверно" }, 400);
     }
     if (!newUsername && !newPassword) return json({ error: "Нет изменений" }, 400);
-    if (newUsername && newUsername.length < 4) {
-      return json({ error: "Логин должен содержать минимум 4 символа" }, 400);
-    }
-    if (newUsername && !/^[a-z0-9._-]+$/.test(newUsername)) {
-      return json({ error: "В логине допустимы латинские буквы, цифры, точка, дефис и подчёркивание" }, 400);
-    }
-    if (newPassword && newPassword.length < 8) {
-      return json({ error: "Пароль должен содержать минимум 8 символов" }, 400);
-    }
 
     await transaction(async (client) => {
       if (newUsername) {

@@ -36,7 +36,6 @@ async function initializeSchema() {
     CREATE TABLE IF NOT EXISTS items (
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
-      inventory_code TEXT NOT NULL UNIQUE,
       description TEXT NOT NULL DEFAULT '',
       location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
       active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -68,6 +67,7 @@ async function initializeSchema() {
   await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE");
   await pool.query("ALTER TABLE locations ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE");
   await pool.query("ALTER TABLE items ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE");
+  await pool.query("ALTER TABLE items DROP COLUMN IF EXISTS inventory_code");
   await pool.query("CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions(expires_at)");
   await pool.query("CREATE INDEX IF NOT EXISTS items_location_idx ON items(location_id)");
   await pool.query("CREATE INDEX IF NOT EXISTS movements_item_idx ON movements(item_id)");

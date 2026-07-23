@@ -22,7 +22,6 @@ type Location = {
 type Item = {
   id: number;
   name: string;
-  inventoryCode: string;
   description: string;
   locationId: number | null;
   locationName: string | null;
@@ -191,7 +190,7 @@ export default function Home() {
 
   const isAdmin = data.user.role === "admin";
   const items = data.items.filter((item) => {
-    const text = `${item.name} ${item.inventoryCode} ${item.locationName || ""}`.toLowerCase();
+    const text = `${item.name} ${item.locationName || ""}`.toLowerCase();
     return text.includes(query.trim().toLowerCase());
   });
 
@@ -534,14 +533,14 @@ function ItemsView({
   return (
     <section className="panel data-panel">
       <div className="toolbar">
-        <label className="search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск по названию, номеру или локации" /></label>
+        <label className="search"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Поиск по названию или локации" /></label>
         <span className="result-count">{items.length} из {allItemsCount}</span>
       </div>
       <div className="item-list">
         <div className="item-row item-head"><span>Предмет</span><span>Расположение</span><span>Обновлено</span><span>Действия</span></div>
         {items.map((item) => (
           <div className="item-row" key={item.id}>
-            <div className="item-main"><span className="item-avatar">{item.name[0].toUpperCase()}</span><span><strong>{item.name}</strong><small>{item.inventoryCode}{item.description ? ` · ${item.description}` : ""}</small></span></div>
+            <div className="item-main"><span className="item-avatar">{item.name[0].toUpperCase()}</span><span><strong>{item.name}</strong>{item.description && <small>{item.description}</small>}</span></div>
             <div><span className={`location-badge ${item.locationId ? "" : "unplaced"}`}>⌖ {item.locationName || "Без локации"}</span></div>
             <span className="muted">{formatDate(item.updatedAt)}</span>
             <div className="row-actions">
@@ -633,7 +632,7 @@ function ProfileView({ user, busy, error, onSubmit }: { user: User; busy: boolea
         <form onSubmit={onSubmit}>
           <label>Текущий пароль<input name="currentPassword" type="password" autoComplete="current-password" required /></label>
           <label>Новый логин<input name="newUsername" autoComplete="username" placeholder={user.username} /></label>
-          <label>Новый пароль<input name="newPassword" type="password" autoComplete="new-password" placeholder="Минимум 8 символов" /></label>
+          <label>Новый пароль<input name="newPassword" type="password" autoComplete="new-password" placeholder="Введите новый пароль" /></label>
           {error && <p className="form-error">{error}</p>}
           <button className="primary" disabled={busy}>{busy ? "Сохраняем…" : "Сохранить изменения"}</button>
         </form>
@@ -656,8 +655,8 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
 function EmployeeForm({ busy, error, onSubmit }: { busy: boolean; error: string; onSubmit: (payload: Record<string, string>) => void }) {
   return <DataForm busy={busy} error={error} submitText="Создать сотрудника" onSubmit={(form) => onSubmit({ fullName: String(form.get("fullName")), username: String(form.get("username")), password: String(form.get("password")) })}>
     <label>Имя и фамилия<input name="fullName" required autoFocus placeholder="Имя Фамилия" /></label>
-    <label>Логин<input name="username" required autoComplete="off" placeholder="Не менее 4 символов" /></label>
-    <label>Временный пароль<input name="password" type="password" required autoComplete="new-password" placeholder="Не менее 8 символов" /></label>
+    <label>Логин<input name="username" required autoComplete="off" placeholder="Придумайте логин" /></label>
+    <label>Временный пароль<input name="password" type="password" required autoComplete="new-password" placeholder="Придумайте пароль" /></label>
     <p className="form-hint">Передайте логин и пароль сотруднику лично. Позже он сможет изменить их в личном кабинете.</p>
   </DataForm>;
 }
@@ -670,12 +669,9 @@ function LocationForm({ location, busy, error, onSubmit }: { location?: Location
 }
 
 function ItemForm({ item, locations, busy, error, onSubmit }: { item?: Item; locations: Location[]; busy: boolean; error: string; onSubmit: (payload: Record<string, string | null>) => void }) {
-  return <DataForm busy={busy} error={error} submitText={item ? "Сохранить" : "Добавить предмет"} onSubmit={(form) => onSubmit({ name: String(form.get("name")), inventoryCode: String(form.get("inventoryCode")), description: String(form.get("description")), locationId: String(form.get("locationId")) || null })}>
+  return <DataForm busy={busy} error={error} submitText={item ? "Сохранить" : "Добавить предмет"} onSubmit={(form) => onSubmit({ name: String(form.get("name")), description: String(form.get("description")), locationId: String(form.get("locationId")) || null })}>
     <label>Название<input name="name" required autoFocus defaultValue={item?.name} placeholder="Название инструмента или оборудования" /></label>
-    <div className="form-row">
-      <label>Инвентарный номер<input name="inventoryCode" required defaultValue={item?.inventoryCode} placeholder="Например, ИНВ-001" /></label>
-      <label>Локация<select name="locationId" defaultValue={item?.locationId ?? ""}><option value="">Без локации</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label>
-    </div>
+    <label>Локация<select name="locationId" defaultValue={item?.locationId ?? ""}><option value="">Без локации</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label>
     <label>Описание<textarea name="description" defaultValue={item?.description} placeholder="Модель, состояние или примечание" /></label>
   </DataForm>;
 }

@@ -11,13 +11,12 @@ export async function GET(request: Request) {
       query<{
         id: number;
         name: string;
-        inventory_code: string;
         description: string;
         location_id: number | null;
         location_name: string | null;
         updated_at: string;
       }>(
-        `SELECT i.id, i.name, i.inventory_code, i.description, i.location_id,
+        `SELECT i.id, i.name, i.description, i.location_id,
                 l.name AS location_name, i.updated_at
          FROM items i
          LEFT JOIN locations l ON l.id = i.location_id
@@ -68,7 +67,6 @@ export async function GET(request: Request) {
         items: items.rows.map((row) => ({
           id: row.id,
           name: row.name,
-          inventoryCode: row.inventory_code,
           description: row.description,
           locationId: row.location_id,
           locationName: row.location_name,
