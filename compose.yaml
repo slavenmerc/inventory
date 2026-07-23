@@ -1,13 +1,40 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: inventory-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - inventory-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   app:
     container_name: inventory-dashboard
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8091:3000"
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: "3000"
+      DATABASE_URL: postgresql://inventory:${DB_PASSWORD}@db:5432/inventory
+      ADMIN_FULL_NAME: ${ADMIN_FULL_NAME}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+
+volumes:
+  inventory-db:
