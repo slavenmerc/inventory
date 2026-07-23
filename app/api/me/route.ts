@@ -1,5 +1,5 @@
 import { assertSameOrigin, passwordHash, verifyCurrentPassword } from "@/lib/auth";
-import { query, transaction } from "@/lib/db";
+import { transaction } from "@/lib/db";
 import { apiError, json, readJson, requireUser } from "@/lib/http";
 
 export async function PATCH(request: Request) {

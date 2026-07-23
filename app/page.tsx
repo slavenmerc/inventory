@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Role = "admin" | "employee";
 type View = "overview" | "items" | "locations" | "employees" | "movements" | "profile";
@@ -117,7 +117,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    void loadData();
+    const timer = window.setTimeout(loadData, 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   useEffect(() => {
